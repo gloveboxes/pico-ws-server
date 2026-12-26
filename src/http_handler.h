@@ -15,7 +15,7 @@ class HTTPHandler {
   HTTPHandler(ClientConnection& connection) : connection(connection) {}
 
   bool process(struct pbuf* pb, size_t& consumed);
-  bool isUpgraded() { return is_upgraded; }
+  bool isUpgraded() const { return is_upgraded; }
   bool isClosing() { return is_closing; }
   bool needsSentCallback() const { return response_committed && !is_upgraded; }
   bool onSent(uint16_t len);

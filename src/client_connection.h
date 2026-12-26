@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "lwip/pbuf.h"
+#include "lwip/sys.h"
 #include "lwip/tcp.h"
 
 #include "http_handler.h"
@@ -20,7 +21,7 @@ class ClientConnection {
       : server(server), pcb(pcb), connection_id(id), http_handler(*this), ws_handler(*this) {}
 
   uint32_t id() const { return connection_id; }
-  bool isUpgraded() { return http_handler.isUpgraded(); }
+  bool isUpgraded() const { return http_handler.isUpgraded(); }
 
   // Parses received data and runs the application callbacks for it. Returns
   // false when the caller must tear the connection down.
@@ -80,6 +81,9 @@ class ClientConnection {
   }
 
  private:
+  // A peer that connects and goes quiet must not hold a slot forever.
+  static constexpr uint32_t HTTP_IDLE_MS = 10000;
+
   WebSocketServerInternal& server;
   struct tcp_pcb* pcb;
   const uint32_t connection_id;
@@ -94,6 +98,7 @@ class ClientConnection {
   bool processing = false;
   bool close_started = false;
   uint32_t close_deadline = 0;
+  uint32_t http_deadline = sys_now() + HTTP_IDLE_MS;
   WebSocketServer::CloseReason close_reason = WebSocketServer::CloseReason::unknown;
   int close_transport_error = 0;
   bool retryPong();

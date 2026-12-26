@@ -11,6 +11,14 @@
 #include "web_socket_server_internal.h"
 #include "debug.h"
 
+namespace {
+
+bool expired(uint32_t deadline) {
+  return static_cast<int32_t>(sys_now() - deadline) >= 0;
+}
+
+} // namespace
+
 void ClientConnection::onPoll() {
   retryPong();
   flushSend();
@@ -103,6 +111,7 @@ bool ClientConnection::needsSentCallback() {
 }
 
 bool ClientConnection::onSent(uint16_t len) {
+  http_deadline = sys_now() + HTTP_IDLE_MS;
   retryPong();
   flushSend();
   return !abort_requested && http_handler.onSent(len);
@@ -189,13 +198,12 @@ bool ClientConnection::close() {
 }
 
 bool ClientConnection::shouldReap() const {
-  return abort_requested ||
-         (close_started && static_cast<int32_t>(sys_now() - close_deadline) >= 0);
+  return abort_requested || (close_started && expired(close_deadline)) ||
+         (!isUpgraded() && expired(http_deadline));
 }
 
 void ClientConnection::markCloseTimeout() {
-  if (!abort_requested && close_started &&
-      static_cast<int32_t>(sys_now() - close_deadline) >= 0 &&
+  if (!abort_requested && close_started && expired(close_deadline) &&
       (close_reason == WebSocketServer::CloseReason::local_close ||
        close_reason == WebSocketServer::CloseReason::unknown))
     close_reason = WebSocketServer::CloseReason::close_timeout;

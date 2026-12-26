@@ -227,6 +227,10 @@ queued atomically.
   clients/listener without user notifications; destroy the server only outside
   callbacks while its CYW43 context remains usable.
 
+A connection that has not upgraded to WebSocket is aborted after 10 seconds
+without progress: no complete request, or no acknowledged response data. Idle
+browser preconnects and vanished peers therefore cannot hold slots.
+
 ### Message Size Limit
 
 Call `setMaxMessageSize(bytes)` before listening; it returns `false` for zero,
